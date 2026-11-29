@@ -1,0 +1,23 @@
+# Robô do Insta: vai em .github/workflows/insta.yml do repositório dos vídeos (código em nuvem/robo.js do app).
+name: insta
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+concurrency: insta
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node robo.js
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_ID: ${{ secrets.IG_ID }}
+          GH_TOKEN: ${{ github.token }}
