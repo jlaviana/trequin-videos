@@ -34,6 +34,10 @@ async function mudarFila(fn, msg) {
 }
 const marcar = (id, campos) => mudarFila((f) => f.map((x) => (x.id === id ? { ...x, ...campos } : x)), `insta: ${id} ${campos.estado}`);
 const apagarVideo = (nome) => gh('release', 'delete-asset', 'insta', nome, '-y', '-R', REPO()).catch(() => {});
+// O agendamento do GitHub Actions é "quando der": em 30/11 rodou 2 vezes em 25 h e o post das 10h não saiu.
+// Com o Mac aberto, o app chama o robô na mão quando um post venceu.
+const chamar = () => gh('workflow', 'run', 'insta.yml', '-R', REPO());
+const vencidos = (fila) => fila.filter((i) => i.estado === 'na fila' && new Date(i.quando) <= new Date()).sort((a, b) => new Date(a.quando) - new Date(b.quando));
 
 async function rodar() {
   // Token da página (não expira) vem dos segredos do repositório.
@@ -46,7 +50,8 @@ async function rodar() {
   const fila = await lerFila();
   // "publicando" que sobrou = o robô caiu no meio: não tenta de novo (podia duplicar o post).
   for (const x of fila.filter((i) => i.estado === 'publicando')) await marcar(x.id, { estado: 'erro', erro: 'O robô parou no meio da publicação: confira no Instagram antes de tentar de novo' });
-  for (const x of fila.filter((i) => i.estado === 'na fila' && new Date(i.quando) <= new Date())) {
+  // Um post por rodada: se vários atrasaram, saem um a cada rodada (rajada travou a conta da Meta em 29/11).
+  for (const x of vencidos(fila).slice(0, 1)) {
     await marcar(x.id, { estado: 'publicando' });
     try {
       const r = await instagram.publicar({ videoUrl: `https://github.com/${REPO()}/releases/download/insta/${x.nome}`, legenda: x.legenda, comentario: x.comentario });
@@ -59,4 +64,4 @@ async function rodar() {
 }
 
 if (require.main === module) rodar().catch((e) => { console.error(e.message); process.exit(1); });
-module.exports = { lerFila, mudarFila, apagarVideo };
+module.exports = { lerFila, mudarFila, apagarVideo, chamar, vencidos };
