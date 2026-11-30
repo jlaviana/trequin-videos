@@ -2,7 +2,8 @@
 name: insta
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    # Fora da hora cheia (o GitHub descarta mais nela) e a cada 5 min: o agendamento pula muitas rodadas.
+    - cron: '3-58/5 * * * *'
   workflow_dispatch:
 concurrency: insta
 permissions:
